@@ -1,0 +1,1 @@
+enter 'cd d:\fishspotdetection\backend' and then '& "$env:LOCALAPPDATA\Pub\Cache\bin\dart_frog.bat" dev' to run your backend server hehe.
