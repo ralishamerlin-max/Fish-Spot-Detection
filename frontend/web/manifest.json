@@ -1,6 +1,6 @@
 {
-    "name": "frontend",
-    "short_name": "frontend",
+    "name": "fish_spot_app",
+    "short_name": "fish_spot_app",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
