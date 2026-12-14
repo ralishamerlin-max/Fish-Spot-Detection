@@ -1,121 +1,273 @@
 import 'package:flutter/material.dart';
+import 'package:fish_spot_app/screens/map_screen.dart';
+import 'package:fish_spot_app/screens/alerts_screen.dart';
+import 'package:fish_spot_app/screens/profile_screen.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const FishingApp());
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class FishingApp extends StatelessWidget {
+  const FishingApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'Smart Fishing',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF3F8FA),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF007F89),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const FishingHome(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class FishingHome extends StatefulWidget {
+  const FishingHome({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<FishingHome> createState() => _FishingHomeState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _FishingHomeState extends State<FishingHome> {
+  int _currentIndex = 3; // Starts on Profile so you can verify it immediately; set to 0 or 1 if preferred
+  bool _highConfidenceOnly = false;
 
-  void _incrementCounter() {
+  final List<FishingAlert> _alerts = [
+    FishingAlert(
+      id: 'a1',
+      title: 'High-Density Fish Spot Detected',
+      description: 'Strong school signal near Negombo West Reef.',
+      timeAgo: '5 mins ago',
+    ),
+    FishingAlert(
+      id: 'a2',
+      title: 'Moderate Wind Advisory',
+      description: 'Gusts up to 22 knots expected offshore this evening.',
+      timeAgo: '32 mins ago',
+      isWarning: true,
+    ),
+  ];
+
+  int get _unreadCount => _alerts.where((a) => !a.isRead).length;
+
+  void showNotification() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('You have $_unreadCount unread fishing alerts.'),
+        backgroundColor: const Color(0xFF007F89),
+      ),
+    );
+  }
+
+  void _markAllRead() {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      for (final alert in _alerts) {
+        alert.isRead = true;
+      }
+    });
+  }
+
+  void _toggleRead(String id) {
+    setState(() {
+      final item = _alerts.firstWhere((a) => a.id == id);
+      item.isRead = !item.isRead;
+    });
+  }
+
+  void _dismissAlert(String id) {
+    setState(() {
+      _alerts.removeWhere((a) => a.id == id);
+    });
+  }
+
+  void _addSampleAlert() {
+    setState(() {
+      final num = _alerts.length + 1;
+      _alerts.insert(
+        0,
+        FishingAlert(
+          id: 'a_${DateTime.now().millisecondsSinceEpoch}',
+          title: 'New Spot Ping #$num',
+          description: 'Updated sonar/spot cluster detected near North Offshore Shelf.',
+          timeAgo: 'Just now',
+        ),
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final pages = [
+      _buildHomeTab(context),
+      const MapScreen(),
+      AlertsScreen(
+        alerts: _alerts,
+        onMarkAllRead: _markAllRead,
+        onToggleRead: _toggleRead,
+        onDismiss: _dismissAlert,
+        onAddSampleAlert: _addSampleAlert,
+      ),
+      ProfileScreen(
+        savedSpotsCount: 3,
+        activeAlertsCount: _alerts.length,
+        onOpenAlerts: () => setState(() => _currentIndex = 2),
+        onZoneChanged: (zone) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Primary coastal zone set to $zone')),
+          );
+        },
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+        backgroundColor: Colors.white,
+        title: const Row(
           children: [
-            const Text('You have pushed the button this many times:'),
+            Icon(Icons.waves, color: Color(0xFF007F89)),
+            SizedBox(width: 8),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Smart Fishing',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF164653),
+              ),
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Alerts',
+            onPressed: () => setState(() => _currentIndex = 2),
+            icon: Badge(
+              isLabelVisible: _unreadCount > 0,
+              label: Text('$_unreadCount'),
+              child: const Icon(Icons.notifications_none),
+            ),
+          ),
+        ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: pages,
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) => setState(() => _currentIndex = index),
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.map_outlined),
+            selectedIcon: Icon(Icons.map),
+            label: 'Map',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: _unreadCount > 0,
+              label: Text('$_unreadCount'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: _unreadCount > 0,
+              label: Text('$_unreadCount'),
+              child: const Icon(Icons.notifications),
+            ),
+            label: 'Alerts',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeTab(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Today\'s Sea & Spot Summary',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                const Text('3 active fish spots detected around Negombo coastal waters.'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    conditionCard('Sea State', 'Calm–Moderate'),
+                    const SizedBox(width: 10),
+                    conditionCard('Wind', '14 knots E'),
+                    const SizedBox(width: 10),
+                    conditionCard('Water Temp', '28.6°C'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SwitchListTile(
+          title: const Text('Prioritize High-Confidence Spots'),
+          value: _highConfidenceOnly,
+          onChanged: (val) => setState(() => _highConfidenceOnly = val),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: () => setState(() => _currentIndex = 1),
+          icon: const Icon(Icons.map),
+          label: const Text('Open Fishing Map'),
+        ),
+      ],
+    );
+  }
+
+  Widget conditionCard(String title, String value) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F8FA),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 11,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.blueGrey,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
