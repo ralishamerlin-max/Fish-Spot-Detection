@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fish_spot_app/screens/map_screen.dart';
 import 'package:fish_spot_app/screens/alerts_screen.dart';
 import 'package:fish_spot_app/screens/profile_screen.dart';
+import 'package:fish_spot_app/screens/home_screen.dart';
 
 void main() => runApp(const FishingApp());
 
@@ -33,7 +34,7 @@ class FishingHome extends StatefulWidget {
 }
 
 class _FishingHomeState extends State<FishingHome> {
-  int _currentIndex = 3; // Starts on Profile so you can verify it immediately; set to 0 or 1 if preferred
+  int _currentIndex = 0; // Starts on Profile so you can verify it immediately; set to 0 or 1 if preferred
   bool _highConfidenceOnly = false;
 
   final List<FishingAlert> _alerts = [
@@ -102,7 +103,7 @@ class _FishingHomeState extends State<FishingHome> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _buildHomeTab(context),
+      const HomeScreen(),
       const MapScreen(),
       AlertsScreen(
         alerts: _alerts,
